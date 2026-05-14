@@ -1,0 +1,462 @@
+version: '3.9'
+
+# ============================================================
+# BET REGIONAL - Plataforma de Apostas
+# Todos os 18 containers da arquitetura
+# ============================================================
+
+networks:
+  bet-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  mongo_data:
+  kafka_data:
+  grafana_data:
+  prometheus_data:
+
+services:
+
+  # ============================================================
+  # 1. API GATEWAY (Kong)
+  # Porta de entrada de TUDO. Autentica, limita requisições,
+  # redireciona para o serviço correto.
+  # Acesse: http://localhost:8000 (tráfego) | :8001 (admin)
+  # ============================================================
+  api-gateway:
+    image: kong:3.6-ubuntu
+    container_name: bet_api_gateway
+    environment:
+      KONG_DATABASE: "off"                     # Modo declarativo (sem banco pro gateway)
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml  # Config das rotas
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+    ports:
+      - "8000:8000"   # Toda requisição do cliente entra aqui
+      - "8001:8001"   # Painel admin do Kong
+    volumes:
+      - ./gateway/kong.yml:/kong/kong.yml:ro
+    networks:
+      - bet-net
+    depends_on:
+      - auth-service
+      - betting-engine
+      - wallet-service
+      - payment-service
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================
+  # 2. AUTH SERVICE
+  # Login, cadastro, JWT, KYC, verificação de idade (18+)
+  # ============================================================
+  auth-service:
+    image: node:20-alpine
+    container_name: bet_auth_service
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3001
+      JWT_SECRET: "sua-chave-secreta-aqui-troque-em-prod"
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      REDIS_URL: "redis://redis:6379"
+      NODE_ENV: development
+    volumes:
+      - ./services/auth:/app
+    ports:
+      - "3001:3001"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - redis
+
+  # ============================================================
+  # 3. BETTING ENGINE
+  # Coração da plataforma: recebe apostas, valida odds,
+  # registra tickets, resolve resultados.
+  # ============================================================
+  betting-engine:
+    image: node:20-alpine
+    container_name: bet_betting_engine
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3002
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      REDIS_URL: "redis://redis:6379"
+      KAFKA_BROKER: "kafka:9092"
+      NODE_ENV: development
+    volumes:
+      - ./services/betting:/app
+    ports:
+      - "3002:3002"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+
+  # ============================================================
+  # 4. ODDS ENGINE
+  # Calcula e atualiza as odds em tempo real.
+  # Consome feeds externos (SportRadar etc.) e publica no Redis.
+  # ============================================================
+  odds-engine:
+    image: node:20-alpine
+    container_name: bet_odds_engine
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3003
+      REDIS_URL: "redis://redis:6379"
+      KAFKA_BROKER: "kafka:9092"
+      ODDS_PROVIDER_URL: "https://api.sportprovider.com"  # Troque pelo provider real
+      ODDS_PROVIDER_KEY: "sua-chave-do-provider"
+      NODE_ENV: development
+    volumes:
+      - ./services/odds:/app
+    ports:
+      - "3003:3003"
+    networks:
+      - bet-net
+    depends_on:
+      - redis
+      - kafka
+
+  # ============================================================
+  # 5. WALLET SERVICE
+  # Saldo do usuário. Usa ledger (livro-razão) para
+  # garantir que nunca haja inconsistência de saldo.
+  # NUNCA faz UPDATE direto no saldo — só INSERT de transações.
+  # ============================================================
+  wallet-service:
+    image: node:20-alpine
+    container_name: bet_wallet_service
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3004
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      REDIS_URL: "redis://redis:6379"
+      KAFKA_BROKER: "kafka:9092"
+      NODE_ENV: development
+    volumes:
+      - ./services/wallet:/app
+    ports:
+      - "3004:3004"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+
+  # ============================================================
+  # 6. PAYMENT SERVICE
+  # PIX (depósito e saque), boleto.
+  # Integra com Celcoin / PagBrasil.
+  # ============================================================
+  payment-service:
+    image: node:20-alpine
+    container_name: bet_payment_service
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3005
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      KAFKA_BROKER: "kafka:9092"
+      PIX_PROVIDER_URL: "https://api.celcoin.com.br"  # Ou PagBrasil
+      PIX_PROVIDER_KEY: "sua-chave-pix"
+      NODE_ENV: development
+    volumes:
+      - ./services/payment:/app
+    ports:
+      - "3005:3005"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - kafka
+
+  # ============================================================
+  # 7. RISK ENGINE
+  # Detecta fraude, lavagem de dinheiro, comportamento suspeito.
+  # Bloqueia apostas fora do padrão automaticamente.
+  # ============================================================
+  risk-engine:
+    image: node:20-alpine
+    container_name: bet_risk_engine
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3006
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      REDIS_URL: "redis://redis:6379"
+      KAFKA_BROKER: "kafka:9092"
+      NODE_ENV: development
+    volumes:
+      - ./services/risk:/app
+    ports:
+      - "3006:3006"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+
+  # ============================================================
+  # 8. NOTIFICATION SERVICE
+  # Envia SMS, Push, Email e WhatsApp para o usuário.
+  # Consome eventos do Kafka (aposta confirmada, saque realizado etc.)
+  # ============================================================
+  notification-service:
+    image: node:20-alpine
+    container_name: bet_notification_service
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3007
+      KAFKA_BROKER: "kafka:9092"
+      TWILIO_SID: "sua-sid-twilio"       # Para SMS
+      TWILIO_TOKEN: "seu-token-twilio"
+      WHATSAPP_TOKEN: "token-meta-api"   # Para WhatsApp Business
+      NODE_ENV: development
+    volumes:
+      - ./services/notification:/app
+    ports:
+      - "3007:3007"
+    networks:
+      - bet-net
+    depends_on:
+      - kafka
+
+  # ============================================================
+  # 9. RELATÓRIOS / BI
+  # Dashboard admin, relatórios COAF, compliance SPA.
+  # ============================================================
+  reports-service:
+    image: node:20-alpine
+    container_name: bet_reports_service
+    working_dir: /app
+    command: sh -c "npm install && node server.js"
+    environment:
+      PORT: 3008
+      DB_URL: "postgresql://bet_user:bet_pass@postgres:5432/bet_db"
+      MONGO_URL: "mongodb://mongo:27017/bet_logs"
+      NODE_ENV: development
+    volumes:
+      - ./services/reports:/app
+    ports:
+      - "3008:3008"
+    networks:
+      - bet-net
+    depends_on:
+      - postgres
+      - mongo
+
+  # ============================================================
+  # 10. WHATSAPP BOT
+  # Canal mobile-first para o interior.
+  # Consulta saldo, faz apostas, recebe notificações.
+  # ============================================================
+  whatsapp-bot:
+    image: node:20-alpine
+    container_name: bet_whatsapp_bot
+    working_dir: /app
+    command: sh -c "npm install && node bot.js"
+    environment:
+      PORT: 3009
+      WHATSAPP_TOKEN: "token-meta-api"
+      WHATSAPP_PHONE_ID: "id-do-numero"
+      API_GATEWAY_URL: "http://api-gateway:8000"
+      NODE_ENV: development
+    volumes:
+      - ./services/whatsapp:/app
+    ports:
+      - "3009:3009"
+    networks:
+      - bet-net
+    depends_on:
+      - api-gateway
+
+  # ============================================================
+  # 11. FRONTEND (Next.js)
+  # Interface web para o apostador e painel admin.
+  # ============================================================
+  frontend:
+    image: node:20-alpine
+    container_name: bet_frontend
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: "http://localhost:8000"  # Gateway público
+      NODE_ENV: development
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "3000:3000"   # Acesse o site aqui
+    networks:
+      - bet-net
+
+  # ============================================================
+  # 12. POSTGRESQL
+  # Banco principal: usuários, apostas, transações financeiras.
+  # ACID obrigatório para dados de dinheiro.
+  # ============================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: bet_postgres
+    environment:
+      POSTGRES_DB: bet_db
+      POSTGRES_USER: bet_user
+      POSTGRES_PASSWORD: bet_pass   # Troque em produção!
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql  # Schema inicial
+    ports:
+      - "5432:5432"
+    networks:
+      - bet-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bet_user -d bet_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # 13. REDIS
+  # Cache de odds, sessões, bloqueio de saldo (locks atômicos).
+  # Leitura em microsegundos — essencial para performance.
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: bet_redis
+    command: redis-server --requirepass redis_pass --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - bet-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis_pass", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ============================================================
+  # 14. MONGODB
+  # Logs de auditoria, eventos do sistema.
+  # Schema flexível — bom para dados que mudam de formato.
+  # ============================================================
+  mongo:
+    image: mongo:7
+    container_name: bet_mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: bet_user
+      MONGO_INITDB_ROOT_PASSWORD: bet_pass
+      MONGO_INITDB_DATABASE: bet_logs
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - bet-net
+
+  # ============================================================
+  # 15. KAFKA + ZOOKEEPER
+  # Message bus: comunicação assíncrona entre serviços.
+  # Ex: aposta feita → notificação enviada → wallet debitado.
+  # ============================================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: bet_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    networks:
+      - bet-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: bet_kafka
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    ports:
+      - "9092:9092"
+    networks:
+      - bet-net
+    depends_on:
+      - zookeeper
+
+  # ============================================================
+  # 16. PROMETHEUS
+  # Coleta métricas de todos os serviços.
+  # (CPU, memória, latência, erros por endpoint)
+  # ============================================================
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: bet_prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - bet-net
+
+  # ============================================================
+  # 17. GRAFANA
+  # Dashboards visuais das métricas do Prometheus.
+  # Acesse: http://localhost:3010 (admin/admin)
+  # ============================================================
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: bet_grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin   # Troque em produção!
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+    ports:
+      - "3010:3000"   # Painel de monitoramento aqui
+    networks:
+      - bet-net
+    depends_on:
+      - prometheus
+
+  # ============================================================
+  # 18. LOKI (Logs centralizados)
+  # Agrega logs de todos os containers em um lugar só.
+  # Visualize no Grafana (datasource Loki).
+  # ============================================================
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: bet_loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    networks:
+      - bet-net

@@ -1,0 +1,186 @@
+_format_version: "3.0"
+_transform: true
+
+# ============================================================
+# KONG API GATEWAY - Configuração de Rotas
+# Arquivo: gateway/kong.yml
+#
+# O Gateway é a ÚNICA porta de entrada do sistema.
+# Nenhum serviço interno deve ser acessado diretamente.
+# ============================================================
+
+services:
+
+  # ------------------------------------------------------------
+  # AUTH SERVICE - Login, cadastro, JWT
+  # ------------------------------------------------------------
+  - name: auth-service
+    url: http://auth-service:3001
+    routes:
+      - name: auth-routes
+        paths:
+          - /auth
+        methods:
+          - POST
+          - GET
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 20          # Máximo 20 tentativas de login por minuto
+          policy: local
+      - name: cors
+        config:
+          origins:
+            - "*"
+          methods:
+            - GET
+            - POST
+          headers:
+            - Authorization
+            - Content-Type
+
+  # ------------------------------------------------------------
+  # BETTING ENGINE - Fazer apostas, ver tickets
+  # Requer JWT válido (plugin jwt abaixo)
+  # ------------------------------------------------------------
+  - name: betting-service
+    url: http://betting-engine:3002
+    routes:
+      - name: betting-routes
+        paths:
+          - /apostas
+        methods:
+          - POST
+          - GET
+    plugins:
+      - name: jwt                 # Bloqueia sem token válido
+      - name: rate-limiting
+        config:
+          minute: 60              # 60 apostas por minuto por usuário
+          policy: local
+      - name: request-size-limiting
+        config:
+          allowed_payload_size: 1  # MB
+
+  # ------------------------------------------------------------
+  # ODDS ENGINE - Consultar odds dos jogos
+  # Rota pública (não precisa de login para ver odds)
+  # ------------------------------------------------------------
+  - name: odds-service
+    url: http://odds-engine:3003
+    routes:
+      - name: odds-routes
+        paths:
+          - /odds
+        methods:
+          - GET
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 300             # Odds são muito consultadas
+          policy: local
+      - name: response-ratelimiting
+        config:
+          limits:
+            video:
+              minute: 300
+
+  # ------------------------------------------------------------
+  # WALLET SERVICE - Saldo e extrato
+  # Requer JWT válido
+  # ------------------------------------------------------------
+  - name: wallet-service
+    url: http://wallet-service:3004
+    routes:
+      - name: wallet-routes
+        paths:
+          - /carteira
+        methods:
+          - GET
+          - POST
+    plugins:
+      - name: jwt
+      - name: rate-limiting
+        config:
+          minute: 30
+
+  # ------------------------------------------------------------
+  # PAYMENT SERVICE - Depósito e saque via PIX
+  # Requer JWT válido
+  # ------------------------------------------------------------
+  - name: payment-service
+    url: http://payment-service:3005
+    routes:
+      - name: payment-routes
+        paths:
+          - /pagamentos
+        methods:
+          - POST
+          - GET
+    plugins:
+      - name: jwt
+      - name: rate-limiting
+        config:
+          minute: 10              # Poucos saques por minuto — segurança
+          policy: local
+      - name: ip-restriction       # Bloquear IPs suspeitos
+        config:
+          deny:
+            - "0.0.0.0/0"         # Substitua por lista real de IPs bloqueados
+
+  # ------------------------------------------------------------
+  # REPORTS SERVICE - Relatórios (admin only)
+  # ------------------------------------------------------------
+  - name: reports-service
+    url: http://reports-service:3008
+    routes:
+      - name: reports-routes
+        paths:
+          - /relatorios
+        methods:
+          - GET
+    plugins:
+      - name: jwt
+      - name: rate-limiting
+        config:
+          minute: 30
+
+  # ------------------------------------------------------------
+  # WHATSAPP WEBHOOK - Recebe mensagens do WhatsApp
+  # Rota pública (Meta envia POST aqui)
+  # ------------------------------------------------------------
+  - name: whatsapp-service
+    url: http://whatsapp-bot:3009
+    routes:
+      - name: whatsapp-routes
+        paths:
+          - /webhook/whatsapp
+        methods:
+          - POST
+          - GET
+
+# ------------------------------------------------------------
+# CONSUMERS - Usuários e chaves JWT
+# ------------------------------------------------------------
+consumers:
+  - username: apostador
+    jwt_secrets:
+      - secret: "sua-chave-secreta-aqui-troque-em-prod"
+
+  - username: admin
+    jwt_secrets:
+      - secret: "chave-admin-diferente-troque-em-prod"
+
+# ------------------------------------------------------------
+# PLUGINS GLOBAIS - Aplicados em todas as rotas
+# ------------------------------------------------------------
+plugins:
+  - name: prometheus            # Exporta métricas para o Prometheus
+  - name: correlation-id        # Adiciona ID único em cada requisição (rastreamento)
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+  - name: request-termination   # Health check do gateway
+    service: null
+    route: null
+    enabled: false
