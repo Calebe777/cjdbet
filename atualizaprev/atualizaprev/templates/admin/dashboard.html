@@ -1,0 +1,140 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card gold">
+    <div class="stat-label">Total de Assinantes</div>
+    <div class="stat-value">{{ total_subs }}</div>
+    <div class="stat-sub">Cadastros na newsletter</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pesquisa Concluída</div>
+    <div class="stat-value">{{ survey_done }}</div>
+    <div class="stat-sub">Com perfil completo</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Newsletters</div>
+    <div class="stat-value">{{ total_posts }}</div>
+    <div class="stat-sub">Publicadas no arquivo</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Taxa de Conclusão</div>
+    <div class="stat-value">{% if total_subs > 0 %}{{ ((survey_done / total_subs) * 100) | int }}%{% else %}—{% endif %}</div>
+    <div class="stat-sub">Pesquisa respondida</div>
+  </div>
+</div>
+
+<!-- Queue stats -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;">
+  <div class="stat-card">
+    <div class="stat-label">E-mails na Fila</div>
+    <div class="stat-value" style="color:var(--gold);">{{ q_pending }}</div>
+    <div class="stat-sub">Aguardando publicação</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Publicados (auto)</div>
+    <div class="stat-value">{{ q_published }}</div>
+    <div class="stat-sub">Via pipeline automático</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Erros</div>
+    <div class="stat-value" style="color:{% if q_error > 0 %}#f44336{% else %}#4caf50{% endif %};">{{ q_error }}</div>
+    <div class="stat-sub">Processar manualmente</div>
+  </div>
+</div>
+
+<!-- Queue recent -->
+<div class="table-card" style="margin-bottom:2rem;">
+  <div class="table-header">
+    <h3>Últimos E-mails Recebidos</h3>
+    <div style="display:flex;gap:8px;">
+      <form action="{{ url_for('admin_fetch_now') }}" method="POST">
+        <button class="btn btn-ghost btn-sm" type="submit">🔄 Verificar caixa</button>
+      </form>
+      <form action="{{ url_for('admin_process_now') }}" method="POST">
+        <button class="btn btn-gold btn-sm" type="submit">▶ Processar fila</button>
+      </form>
+      <a href="{{ url_for('admin_queue') }}" class="btn btn-ghost btn-sm">Ver todos →</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Assunto</th><th>Status</th><th>Publicar após</th></tr></thead>
+      <tbody>
+        {% for e in recent_queue %}
+        <tr>
+          <td><a href="{{ url_for('admin_queue_detail', entry_id=e.id) }}" style="color:var(--text-light);font-size:13px;">{{ e.subject[:60] }}{% if e.subject|length > 60 %}…{% endif %}</a></td>
+          <td>
+            {% if e.status == "pending" %}<span class="badge badge-gold">⏳ Pendente</span>
+            {% elif e.status == "published" %}<span class="badge badge-green">✅ Publicado</span>
+            {% elif e.status == "error" %}<span class="badge badge-red">❌ Erro</span>
+            {% else %}<span class="badge badge-gray">{{ e.status }}</span>{% endif %}
+          </td>
+          <td style="color:var(--muted);font-size:12px;">{{ e.publish_after.strftime('%d/%m/%Y %H:%M') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:1.5rem;">Nenhum e-mail na fila ainda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick actions -->
+<div style="display:flex;gap:10px;margin-bottom:2rem;flex-wrap:wrap;">
+  <a href="{{ url_for('admin_post_new') }}" class="btn btn-gold">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Nova Newsletter
+  </a>
+  <a href="{{ url_for('admin_subscribers') }}" class="btn btn-ghost">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    Ver Assinantes
+  </a>
+  <a href="{{ url_for('admin_export') }}" class="btn btn-ghost">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Exportar CSV
+  </a>
+</div>
+
+<!-- Recent subscribers -->
+<div class="table-card">
+  <div class="table-header">
+    <h3>Últimos Cadastros</h3>
+    <a href="{{ url_for('admin_subscribers') }}" class="btn btn-ghost btn-sm">Ver todos →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>E-mail</th>
+          <th>Nome</th>
+          <th>WhatsApp</th>
+          <th>Pesquisa</th>
+          <th>Cadastrado em</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_subs %}
+        <tr>
+          <td>{{ s.email }}</td>
+          <td>{{ s.name or '—' }}</td>
+          <td>{{ s.whatsapp or '—' }}</td>
+          <td>
+            {% if s.survey_done %}
+              <span class="badge badge-green">Concluída</span>
+            {% else %}
+              <span class="badge badge-gray">Pendente</span>
+            {% endif %}
+          </td>
+          <td>{{ s.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem;">Nenhum assinante ainda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

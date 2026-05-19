@@ -1,0 +1,76 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}E-mail #{{ entry.id }}{% endblock %}
+{% block page_title %}Detalhe do E-mail na Fila{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>E-mail #{{ entry.id }}</h2>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('admin_queue') }}" class="btn btn-ghost">← Voltar</a>
+    {% if entry.status in ["error","pending"] %}
+    <form action="{{ url_for('admin_queue_retry', entry_id=entry.id) }}" method="POST">
+      <button type="submit" class="btn btn-gold">▶ Publicar agora</button>
+    </form>
+    {% endif %}
+    {% if entry.post_id %}
+    <a href="{{ url_for('post_detail', slug=entry.post.slug) }}" target="_blank" class="btn btn-ghost">Ver post publicado →</a>
+    {% endif %}
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+  <div class="detail-item">
+    <div class="detail-label">Assunto</div>
+    <div class="detail-value" style="font-weight:700;">{{ entry.subject }}</div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Remetente</div>
+    <div class="detail-value">{{ entry.sender or '—' }}</div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Recebido em</div>
+    <div class="detail-value">{{ entry.received_at.strftime('%d/%m/%Y às %H:%M') }}</div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Publicar após</div>
+    <div class="detail-value">{{ entry.publish_after.strftime('%d/%m/%Y às %H:%M') }}</div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Status</div>
+    <div class="detail-value">
+      {% if entry.status == "pending" %}<span class="badge badge-gold">⏳ Pendente</span>
+      {% elif entry.status == "processing" %}<span class="badge" style="background:rgba(33,150,243,0.15);color:#64b5f6;">⚙️ Processando</span>
+      {% elif entry.status == "published" %}<span class="badge badge-green">✅ Publicado</span>
+      {% elif entry.status == "error" %}<span class="badge badge-red">❌ Erro</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if entry.post_id %}
+  <div class="detail-item">
+    <div class="detail-label">Post gerado</div>
+    <div class="detail-value">
+      <a href="{{ url_for('admin_post_edit', post_id=entry.post_id) }}" style="color:var(--gold);">
+        #{{ entry.post_id }} — {{ entry.post.title[:60] }}…
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if entry.error_msg %}
+<div class="alert alert-error" style="margin-bottom:1rem;">
+  <strong>Erro ao processar:</strong><br>
+  <code style="font-size:12px;word-break:break-all;">{{ entry.error_msg }}</code>
+</div>
+{% endif %}
+
+<div class="table-card" style="padding:1.25rem;">
+  <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);
+              text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;
+              padding-bottom:8px;border-bottom:1px solid var(--border);">
+    Corpo bruto do E-mail
+  </div>
+  <pre style="white-space:pre-wrap;font-family:'Lato',sans-serif;font-size:13px;
+              color:var(--text-muted);line-height:1.7;max-height:500px;overflow-y:auto;">{{ entry.raw_body }}</pre>
+</div>
+{% endblock %}

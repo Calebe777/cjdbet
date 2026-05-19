@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Falta pouco! Complete seu cadastro — AtualizaPrev</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+<div class="survey-wrap">
+  <div class="survey-box">
+    <div class="survey-header">
+      <span class="survey-step">Atualiza Prev! Seja bem-vindo!</span>
+      <h1 class="survey-heading">Falta pouco para concluir<br>seu cadastro semanal!</h1>
+      <p class="survey-sub">Responda as perguntas abaixo para personalizarmos seu conteúdo</p>
+    </div>
+
+    <form action="/pesquisa/salvar" method="POST" id="survey-form">
+      <input type="hidden" name="email" value="{{ email }}">
+
+      <!-- 1 -->
+      <div class="question">
+        <label>1. Olá! Qual é o seu nome? <span>*</span></label>
+        <input type="text" name="name" class="q-input" placeholder="Seu nome completo" required>
+      </div>
+
+      <!-- 2 -->
+      <div class="question">
+        <label>2. Qual a sua idade? <span>*</span></label>
+        <input type="number" name="age" class="q-input" placeholder="Ex: 35" min="18" max="100" required>
+      </div>
+
+      <!-- 3 -->
+      <div class="question">
+        <label>3. Qual o seu sexo?</label>
+        <div class="radio-group" id="gender-group">
+          <label class="radio-btn"><input type="radio" name="gender" value="Masculino"> Masculino</label>
+          <label class="radio-btn"><input type="radio" name="gender" value="Feminino"> Feminino</label>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="question">
+        <label>4. Qual é o seu WhatsApp? <span>*</span> <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(Ex: 89 981999999)</span></label>
+        <input type="tel" name="whatsapp" class="q-input" placeholder="89 981999999" required>
+      </div>
+
+      <!-- 5 -->
+      <div class="question">
+        <label>5. Por onde você me conheceu?</label>
+        <div class="radio-group" id="source-group">
+          {% for s in ["Indicação","Newsletter","Blog","Instagram","YouTube","Palestra","Pessoalmente"] %}
+          <label class="radio-btn"><input type="radio" name="source" value="{{ s }}"> {{ s }}</label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 6 -->
+      <div class="question">
+        <label>6. Você tem um escritório? <span>*</span></label>
+        <div class="radio-group" id="office-group">
+          <label class="radio-btn"><input type="radio" name="has_office" value="Sim"> Sim</label>
+          <label class="radio-btn"><input type="radio" name="has_office" value="Não"> Não</label>
+        </div>
+      </div>
+
+      <!-- 7 -->
+      <div class="question">
+        <label>7. Quantos anos na Advocacia? <span>*</span></label>
+        <div class="radio-group" id="years-group">
+          {% for y in ["Não sou Advogado","Até 3 anos","3 a 5 anos","Mais de 5 anos"] %}
+          <label class="radio-btn"><input type="radio" name="years_law" value="{{ y }}"> {{ y }}</label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 8 -->
+      <div class="question">
+        <label>8. Qual a sua área de Atuação? <span>*</span></label>
+        <input type="text" name="area" class="q-input" placeholder="Ex: Direito Previdenciário, Trabalhista...">
+      </div>
+
+      <!-- 9 -->
+      <div class="question">
+        <label>9. Você já é Aluno FAPREV?</label>
+        <div class="radio-group" id="student-group">
+          <label class="radio-btn"><input type="radio" name="is_student" value="Sim"> Sim</label>
+          <label class="radio-btn"><input type="radio" name="is_student" value="Não"> Não</label>
+        </div>
+      </div>
+
+      <!-- 10 -->
+      <div class="question">
+        <label>10. Qual a sua maior dificuldade na área da Advocacia?</label>
+        <textarea name="difficulty" class="q-input" rows="3" placeholder="Descreva sua principal dificuldade..."></textarea>
+      </div>
+
+      <!-- 11 -->
+      <div class="question">
+        <label>11. Qual conteúdo você deseja ler nessa Newsletter? <span>*</span></label>
+        <div class="check-group" id="interests-group">
+          {% set topics = [
+            "BPC/LOAS - Benefício de Prestação Continuada",
+            "Marketing Jurídico para Profissionais da Previdência",
+            "Segurado Especial - Direitos e Benefícios",
+            "Planejamento Previdenciário Personalizado",
+            "Modelos de Petições Previdenciárias",
+            "Prospecção de Clientes no Direito Previdenciário",
+            "Estudos de Casos Concretos na Previdência"
+          ] %}
+          {% for t in topics %}
+          <label class="check-btn"><input type="checkbox" name="interests" value="{{ t }}"> {{ t }}</label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 12 -->
+      <div class="question">
+        <label>12. Você já possui um negócio digital? <span>*</span></label>
+        <div class="radio-group" id="digital-group">
+          <label class="radio-btn"><input type="radio" name="has_digital_biz" value="Sim"> Sim</label>
+          <label class="radio-btn"><input type="radio" name="has_digital_biz" value="Não"> Não</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-survey">CONCLUIR MEU CADASTRO →</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// Radio visual selection
+document.querySelectorAll('.radio-btn input').forEach(input => {
+  input.addEventListener('change', () => {
+    const group = input.closest('.radio-group, .check-group');
+    if (!group) return;
+    group.querySelectorAll('.radio-btn').forEach(l => l.classList.remove('selected'));
+    input.closest('.radio-btn').classList.toggle('selected', input.checked);
+  });
+});
+// Checkbox visual selection
+document.querySelectorAll('.check-btn input').forEach(input => {
+  input.addEventListener('change', () => {
+    input.closest('.check-btn').classList.toggle('selected', input.checked);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}AtualizaPrev — Newsletter de Direito Previdenciário{% endblock %}
+
+{% block body %}
+<!-- HERO -->
+<section class="hero fade-in">
+  <div class="hero-inner">
+    <div class="hero-content glass-panel">
+      <div class="brand">
+        <span class="brand-newsletter">Newsletter</span>
+        <img src="{{ url_for('static', filename='img/logo-atualizaprev.png') }}" alt="AtualizaPrev" class="hero-logo">
+      </div>
+
+      <p class="hero-tagline">
+        TODA SEXTA, ÀS 9H, O ATUALIZAPREV ENTREGA O ESSENCIAL<br>
+        DO DIREITO PREVIDENCIÁRIO: DECISÕES, NORMAS E<br>
+        OPORTUNIDADES, DIRETO NA SUA CAIXA DE ENTRADA
+      </p>
+
+      <p class="hero-sub">Mantenha-se atualizado com as principais novidades do <em>Direito Previdenciário.</em></p>
+      <p class="hero-bold">Cadastre seu e-mail abaixo e fique por dentro das atualizações semanais em apenas <strong>5 minutos.</strong></p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<ul class="flashes">{% for cat, msg in messages %}<li class="flash {{ cat }}">{{ msg }}</li>{% endfor %}</ul>{% endif %}
+      {% endwith %}
+
+      <form class="hero-form" action="/cadastrar" method="POST">
+        <input type="email" name="email" placeholder="Coloque seu E-mail aqui!" required>
+        <button type="submit" class="btn-primary">Quero Ler Agora →</button>
+      </form>
+      <p class="form-secure"><span class="lock-icon">🔒</span> <em>Cadastro Gratuito</em></p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Não se preocupe seus dados estão seguros conosco.<br>Veja a nossa <a href="#" style="color:var(--gold);text-decoration:underline;">Política de Proteção de Dados e Privacidade.</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHIVE -->
+<section class="archive-section">
+  <p class="section-label">Arquivo do Atualiza Prev</p>
+  <h2 class="section-title">Últimas newsletters</h2>
+
+  {% if posts %}
+  <div class="posts-grid">
+    {% for post in posts %}
+    <article class="post-card fade-up" style="animation-delay: {{ loop.index0 * 100 }}ms">
+      <a href="{{ url_for('post_detail', slug=post.slug) }}">
+        <div class="post-card-img">
+          {% if post.cover_url %}
+          <img src="{{ post.cover_url }}" alt="{{ post.title }}" loading="lazy">
+          {% else %}
+          <div style="width:100%;height:100%;background:linear-gradient(135deg,#2a1c0c,#1a1008);display:flex;align-items:center;justify-content:center;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(200,131,42,0.4)" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          {% endif %}
+          <span class="post-badge">ATUALIZA PREV</span>
+        </div>
+      </a>
+      <div class="post-card-body">
+        <h3 class="post-card-title">{{ post.title }}</h3>
+        <a href="{{ url_for('post_detail', slug=post.slug) }}" class="post-card-link">LER MAIS »</a>
+        <div class="post-card-meta">
+          <div class="post-card-author-img">
+            {% if post.author == "Victor Carvalho" %}
+            <img src="{{ url_for('static', filename='img/victor.jpg') }}?v=2" alt="Victor Carvalho" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+            <span style="display: none;">VC</span>
+            {% else %}
+            {{ post.author[:2] | upper }}
+            {% endif %}
+          </div>
+          <span>{{ post.author }}</span>
+          <span style="margin-left:auto;">{{ post.created_at.strftime('%d/%m/%Y') }}</span>
+          <span>·</span>
+          <span>{{ post.created_at.strftime('%H:%M') }}</span>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="view-more-wrap">
+    <a href="{{ url_for('all_posts') }}" class="btn-outline">VER MAIS POSTS</a>
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:4rem 0;color:var(--text-muted);">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin:0 auto 1rem;opacity:0.3;display:block;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <p style="font-family:'Montserrat',sans-serif;font-size:14px;font-weight:700;">Nenhuma newsletter publicada ainda.</p>
+    <p style="font-size:13px;margin-top:4px;">As newsletters aparecerão aqui assim que forem publicadas.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — AtualizaPrev{% endblock %}
+{% block meta_desc %}{{ post.excerpt or post.title }}{% endblock %}
+
+{% block body %}
+<div class="pd-root">
+
+  <!-- HERO COVER -->
+  {% if post.cover_url %}
+  <div class="pd-hero">
+    <img src="{{ post.cover_url }}" alt="{{ post.title }}" class="pd-hero-img">
+    <div class="pd-hero-overlay"></div>
+    <div class="pd-hero-content">
+      <span class="pd-category">Direito Previdenciário</span>
+      <h1 class="pd-hero-title">{{ post.title }}</h1>
+      <div class="pd-hero-meta">
+        <div class="pd-author-avatar">
+          <img src="{{ url_for('static', filename='img/victor.jpg') }}?v=2" alt="{{ post.author }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <span class="pd-avatar-fallback" style="display:none;">VC</span>
+        </div>
+        <div>
+          <div class="pd-author-name">{{ post.author }}</div>
+          <div class="pd-author-role">{{ post.created_at.strftime('%d de %B de %Y') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- BODY LAYOUT -->
+  <div class="pd-body">
+
+    <main class="pd-main">
+
+      <!-- No-cover header -->
+      {% if not post.cover_url %}
+      <div class="pd-no-cover-header">
+        <span class="pd-category">Direito Previdenciário</span>
+        <h1 class="pd-title-solo">{{ post.title }}</h1>
+        <div class="pd-author-bar-inline">
+          <div class="pd-author-avatar sm">
+            <img src="{{ url_for('static', filename='img/victor.jpg') }}?v=2" alt="{{ post.author }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <span class="pd-avatar-fallback" style="display:none;">VC</span>
+          </div>
+          <div>
+            <div class="pd-author-name">{{ post.author }}</div>
+            <div class="pd-author-role">{{ post.created_at.strftime('%d de %B de %Y') }}</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Breadcrumb / back -->
+      <div class="pd-breadcrumb">
+        <a href="{{ url_for('index') }}" class="pd-back">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Voltar para a Home
+        </a>
+        <span class="pd-read-time">📖 Leitura: ~{{ [(post.content | striptags | wordcount // 200), 1] | max }} min</span>
+      </div>
+
+      <!-- Article body -->
+      <article class="pd-article">
+        {{ post.content | safe }}
+      </article>
+
+      <!-- Share bar -->
+      <div class="pd-share">
+        <span class="pd-share-label">Compartilhe esta newsletter:</span>
+        <div class="pd-share-btns">
+          <a href="https://wa.me/?text={{ post.title | urlencode }}%20{{ request.url | urlencode }}" target="_blank" class="pd-share-btn whatsapp" title="Compartilhar no WhatsApp" aria-label="WhatsApp">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+          </a>
+          <a href="https://twitter.com/intent/tweet?text={{ post.title | urlencode }}&url={{ request.url | urlencode }}" target="_blank" class="pd-share-btn twitter" title="Compartilhar no Twitter / X" aria-label="X/Twitter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.259 5.631 5.905-5.631Zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ request.url | urlencode }}&title={{ post.title | urlencode }}" target="_blank" class="pd-share-btn linkedin" title="Compartilhar no LinkedIn" aria-label="LinkedIn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          </a>
+          <a href="mailto:?subject={{ post.title | urlencode }}&body={{ request.url | urlencode }}" class="pd-share-btn email" title="Compartilhar por E-mail" aria-label="Email">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside class="pd-sidebar">
+      {% if related %}
+      <div class="pd-sidebar-block">
+        <p class="pd-sidebar-heading">Veja Também</p>
+        {% for r in related %}
+        <a href="{{ url_for('post_detail', slug=r.slug) }}" class="pd-related-card">
+          <div class="pd-related-img-wrap">
+            {% if r.cover_url %}
+            <img src="{{ r.cover_url }}" alt="{{ r.title }}" class="pd-related-img">
+            {% else %}
+            <div class="pd-related-placeholder"></div>
+            {% endif %}
+          </div>
+          <div class="pd-related-info">
+            <span class="pd-related-title">{{ r.title }}</span>
+            <span class="pd-related-date">{{ r.created_at.strftime('%d/%m/%Y') }}</span>
+            <span class="pd-related-read">Ler →</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="pd-sidebar-block">
+        <p class="pd-sidebar-heading">Redes Sociais</p>
+        <div class="pd-social-grid">
+          <a href="https://www.instagram.com/victorcarvalhoprof/" target="_blank" class="pd-social-btn instagram" aria-label="Instagram">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+            Instagram
+          </a>
+          <a href="https://open.spotify.com/show/70LH5Xba6S4RgZhKps4BKf?si=fb02a376ae3b4e49" target="_blank" class="pd-social-btn spotify" aria-label="Spotify">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.565.387-.86.207-2.377-1.454-5.37-1.783-8.893-1.007-.336.08-.67-.13-.75-.466-.08-.335.13-.67.467-.75 3.848-.85 7.14-.47 9.828 1.14.292.18.382.565.208.86zm1.224-2.72c-.227.367-.707.487-1.074.26-2.72-1.68-6.87-2.16-10.077-1.18-.413.13-.85-.1-.98-.513-.13-.412.1-.85.513-.98 3.67-1.11 8.24-.57 11.35 1.35.367.226.487.707.26 1.073zm.107-2.827C14.492 8.76 8.7 8.57 5.352 9.585c-.51.155-1.046-.138-1.202-.647-.156-.51.14-1.047.648-1.202 3.837-1.163 10.22-.94 14.21 1.433.46.273.61.87.337 1.33-.273.46-.87.61-1.33.337z"/></svg>
+            Spotify
+          </a>
+          <a href="https://www.youtube.com/@victorcarvalhoprof" target="_blank" class="pd-social-btn youtube" aria-label="YouTube">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.95C5.12 20 12 20 12 20s6.88 0 8.59-.47a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75,15.02 15.5,12 9.75,8.98 9.75,15.02" fill="currentColor" stroke="none"/></svg>
+            YouTube
+          </a>
+        </div>
+      </div>
+
+      <div class="pd-sidebar-block pd-cta-block">
+        <div class="pd-cta-icon-wrap">
+          <svg class="pd-cta-icon-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <p class="pd-cta-text">Receba o <strong>AtualizaPrev</strong> toda sexta-feira diretamente no seu e-mail.</p>
+        <a href="{{ url_for('index') }}#newsletter" class="pd-cta-btn">Assinar Grátis</a>
+      </div>
+    </aside>
+
+  </div><!-- /pd-body -->
+
+  <!-- CONTINUE READING -->
+  {% if related %}
+  <section class="pd-continue">
+    <div class="pd-continue-inner">
+      <h3 class="pd-continue-title">Continue Lendo</h3>
+      <div class="pd-continue-grid">
+        {% for r in related %}
+        <article class="post-card">
+          <a href="{{ url_for('post_detail', slug=r.slug) }}">
+            <div class="post-card-img">
+              {% if r.cover_url %}
+              <img src="{{ r.cover_url }}" alt="{{ r.title }}" loading="lazy">
+              {% else %}
+              <div style="width:100%;height:100%;background:linear-gradient(135deg,#2a1c0c,#1a1008);"></div>
+              {% endif %}
+              <span class="post-badge">ATUALIZA PREV</span>
+            </div>
+          </a>
+          <div class="post-card-body">
+            <h3 class="post-card-title">{{ r.title }}</h3>
+            <a href="{{ url_for('post_detail', slug=r.slug) }}" class="post-card-link">LER MAIS »</a>
+            <div class="post-card-meta">
+              <div class="post-card-author-img">
+                {% if r.author == "Victor Carvalho" %}
+                <img src="{{ url_for('static', filename='img/victor.jpg') }}?v=2" alt="Victor Carvalho" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                <span style="display: none;">VC</span>
+                {% else %}
+                {{ r.author[:2] | upper }}
+                {% endif %}
+              </div>
+              <span>{{ r.author }}</span>
+              <span style="margin-left:auto;">{{ r.created_at.strftime('%d/%m/%Y') }}</span>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+</div><!-- /pd-root -->
+{% endblock %}

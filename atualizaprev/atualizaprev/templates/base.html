@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AtualizaPrev Newsletter{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}Toda sexta, às 9h, o AtualizaPrev entrega o essencial do Direito Previdenciário direto na sua caixa de entrada.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=4.5">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% block body %}{% endblock %}
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <img src="{{ url_for('static', filename='img/logo-acadiprev.png') }}" alt="Acadiprev" class="footer-logo-img">
+        </div>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>Saiba mais</h4>
+          <a href="#">Acadiprev</a>
+          <a href="#">Agenda</a>
+        </div>
+        <div class="footer-col">
+          <h4>Contato</h4>
+          <a href="#">Suporte</a>
+          <a href="#">Nosso e-mail</a>
+        </div>
+        <div class="footer-col">
+          <h4>Redes Sociais</h4>
+          <div class="social-icons">
+            <a href="https://www.instagram.com/victorcarvalhoprof/" target="_blank" class="instagram" aria-label="Instagram">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a href="https://open.spotify.com/show/70LH5Xba6S4RgZhKps4BKf?si=fb02a376ae3b4e49" target="_blank" class="spotify" aria-label="Spotify">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.565.387-.86.207-2.377-1.454-5.37-1.783-8.893-1.007-.336.08-.67-.13-.75-.466-.08-.335.13-.67.467-.75 3.848-.85 7.14-.47 9.828 1.14.292.18.382.565.208.86zm1.224-2.72c-.227.367-.707.487-1.074.26-2.72-1.68-6.87-2.16-10.077-1.18-.413.13-.85-.1-.98-.513-.13-.412.1-.85.513-.98 3.67-1.11 8.24-.57 11.35 1.35.367.226.487.707.26 1.073zm.107-2.827C14.492 8.76 8.7 8.57 5.352 9.585c-.51.155-1.046-.138-1.202-.647-.156-.51.14-1.047.648-1.202 3.837-1.163 10.22-.94 14.21 1.433.46.273.61.87.337 1.33-.273.46-.87.61-1.33.337z"/></svg>
+            </a>
+            <a href="https://www.youtube.com/@victorcarvalhoprof" target="_blank" class="youtube" aria-label="YouTube">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.95C5.12 20 12 20 12 20s6.88 0 8.59-.47a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75,15.02 15.5,12 9.75,8.98 9.75,15.02" fill="currentColor" stroke="none"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; {{ now.year if now else 2025 }} AtualizaPrev &mdash; Academia de Direito Previdenciário. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

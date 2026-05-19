@@ -1,0 +1,16 @@
+[Unit]
+Description=AtualizaPrev Newsletter Platform
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/atualizaprev
+Environment="PATH=/var/www/atualizaprev/venv/bin"
+EnvironmentFile=/var/www/atualizaprev/.env
+ExecStart=/var/www/atualizaprev/venv/bin/gunicorn -c gunicorn.conf.py app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

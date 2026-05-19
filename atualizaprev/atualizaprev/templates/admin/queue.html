@@ -1,0 +1,121 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Fila de E-mails{% endblock %}
+{% block page_title %}Fila de E-mails{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Fila de E-mails ({{ entries.total }})</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <form action="{{ url_for('admin_fetch_now') }}" method="POST">
+      <button class="btn btn-ghost" type="submit">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Verificar caixa agora
+      </button>
+    </form>
+    <form action="{{ url_for('admin_process_now') }}" method="POST">
+      <button class="btn btn-gold" type="submit">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Processar fila agora
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div style="display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;">
+  {% for s, label, color in [("","Todos","ghost"),("pending","Pendentes","ghost"),("published","Publicados","ghost"),("error","Erros","ghost"),("processing","Processando","ghost")] %}
+  <a href="{{ url_for('admin_queue', status=s) }}"
+     class="btn btn-{{ color }} btn-sm {% if status_filter == s %}btn-gold{% endif %}">
+    {{ label }}
+    {% if s == "pending" and q_pending is defined %}<span style="opacity:0.7;">({{ q_pending }})</span>{% endif %}
+    {% if s == "error"   and q_error   is defined %}<span style="opacity:0.7;">({{ q_error }})</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- INFO BOX -->
+<div style="background:rgba(200,131,42,0.06);border:1px solid rgba(200,131,42,0.2);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:13px;color:var(--muted);line-height:1.7;">
+  <strong style="color:var(--gold);">Como funciona o pipeline automático:</strong><br>
+  📬 A cada <strong style="color:#fff;">30 min</strong> — busca e-mails não lidos na caixa IMAP configurada.<br>
+  ⏳ Após <strong style="color:#fff;">3 dias</strong> (configurável via <code style="color:var(--gold);">PUBLISH_DELAY_DAYS</code>) — Gemini Flash formata o conteúdo + Imagen 3 gera a capa.<br>
+  ✅ Post publicado automaticamente → card aparece na home.
+</div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Assunto</th>
+          <th>Remetente</th>
+          <th>Recebido</th>
+          <th>Publicar após</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries.items %}
+        <tr>
+          <td style="color:var(--muted);">{{ e.id }}</td>
+          <td>
+            <a href="{{ url_for('admin_queue_detail', entry_id=e.id) }}" style="color:var(--text-light);font-weight:600;font-size:13px;">
+              {{ e.subject[:70] }}{% if e.subject|length > 70 %}…{% endif %}
+            </a>
+            {% if e.post_id %}
+            <a href="{{ url_for('post_detail', slug=e.post.slug) }}" target="_blank"
+               style="display:inline-block;margin-left:6px;font-size:10px;color:var(--gold);">ver post →</a>
+            {% endif %}
+          </td>
+          <td style="color:var(--muted);font-size:12px;">{{ (e.sender or '—')[:40] }}</td>
+          <td style="color:var(--muted);font-size:12px;white-space:nowrap;">{{ e.received_at.strftime('%d/%m/%y %H:%M') }}</td>
+          <td style="font-size:12px;white-space:nowrap;">
+            {% set now = e.received_at.utcnow() if false else none %}
+            {{ e.publish_after.strftime('%d/%m/%y %H:%M') }}
+          </td>
+          <td>
+            {% if e.status == "pending" %}
+              <span class="badge badge-gold">⏳ Pendente</span>
+            {% elif e.status == "processing" %}
+              <span class="badge" style="background:rgba(33,150,243,0.15);color:#64b5f6;">⚙️ Processando</span>
+            {% elif e.status == "published" %}
+              <span class="badge badge-green">✅ Publicado</span>
+            {% elif e.status == "error" %}
+              <span class="badge badge-red" title="{{ e.error_msg }}">❌ Erro</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:4px;">
+              <a href="{{ url_for('admin_queue_detail', entry_id=e.id) }}" class="btn btn-ghost btn-sm">Ver</a>
+              {% if e.status in ["error","pending"] %}
+              <form action="{{ url_for('admin_queue_retry', entry_id=e.id) }}" method="POST">
+                <button type="submit" class="btn btn-gold btn-sm">▶ Pub. agora</button>
+              </form>
+              {% endif %}
+              <form action="{{ url_for('admin_queue_delete', entry_id=e.id) }}" method="POST"
+                    onsubmit="return confirm('Remover este email da fila?');">
+                <button type="submit" class="btn btn-red btn-sm">Del</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:3rem;">
+          Nenhum e-mail na fila. Configure o IMAP no .env e clique em "Verificar caixa agora".
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="admin-pagination">
+  {% if entries.has_prev %}<a href="{{ url_for('admin_queue', page=entries.prev_num, status=status_filter) }}" class="admin-page-btn">← Anterior</a>{% endif %}
+  {% for p in entries.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+    {% if p %}<a href="{{ url_for('admin_queue', page=p, status=status_filter) }}" class="admin-page-btn {% if p==entries.page %}active{% endif %}">{{ p }}</a>
+    {% else %}<span class="admin-page-btn">…</span>{% endif %}
+  {% endfor %}
+  {% if entries.has_next %}<a href="{{ url_for('admin_queue', page=entries.next_num, status=status_filter) }}" class="admin-page-btn">Próxima →</a>{% endif %}
+</div>
+{% endblock %}

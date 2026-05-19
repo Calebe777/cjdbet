@@ -1,0 +1,120 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Assinante: {{ sub.email }}{% endblock %}
+{% block page_title %}Detalhe do Assinante{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ sub.name or sub.email }}</h2>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('admin_subscribers') }}" class="btn btn-ghost">← Voltar</a>
+    <form action="{{ url_for('admin_subscriber_delete', sub_id=sub.id) }}" method="POST" onsubmit="return confirm('Remover este assinante permanentemente?');">
+      <button type="submit" class="btn btn-red">Remover</button>
+    </form>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+  <!-- Contact info -->
+  <div class="table-card" style="padding:1.25rem;">
+    <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border);">Informações de Contato</div>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="detail-label">E-mail</div>
+        <div class="detail-value" style="word-break:break-all;">{{ sub.email }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Nome</div>
+        <div class="detail-value">{{ sub.name or '—' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">WhatsApp</div>
+        <div class="detail-value">{{ sub.whatsapp or '—' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Idade</div>
+        <div class="detail-value">{{ sub.age or '—' }} anos</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Sexo</div>
+        <div class="detail-value">{{ sub.gender or '—' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Origem</div>
+        <div class="detail-value"><span class="badge badge-gold">{{ sub.source or '—' }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Professional -->
+  <div class="table-card" style="padding:1.25rem;">
+    <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border);">Perfil Profissional</div>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="detail-label">Escritório</div>
+        <div class="detail-value">{{ sub.has_office or '—' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Anos na Advocacia</div>
+        <div class="detail-value">{{ sub.years_law or '—' }}</div>
+      </div>
+      <div class="detail-item" style="grid-column:1/-1;">
+        <div class="detail-label">Área de Atuação</div>
+        <div class="detail-value">{{ sub.area or '—' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Aluno FAPREV</div>
+        <div class="detail-value">
+          {% if sub.is_student == 'Sim' %}<span class="badge badge-green">Sim</span>
+          {% elif sub.is_student == 'Não' %}<span class="badge badge-gray">Não</span>
+          {% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Negócio Digital</div>
+        <div class="detail-value">{{ sub.has_digital_biz or '—' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interests -->
+  <div class="table-card" style="padding:1.25rem;">
+    <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border);">Interesses de Conteúdo</div>
+    {% if sub.content_interests %}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      {% for interest in sub.content_interests.split(', ') %}
+      <span class="badge badge-gold" style="white-space:normal;line-height:1.4;">{{ interest }}</span>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:13px;">Não informado.</p>
+    {% endif %}
+  </div>
+
+  <!-- Difficulty -->
+  <div class="table-card" style="padding:1.25rem;">
+    <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border);">Maior Dificuldade</div>
+    <p style="font-size:14px;color:var(--text-muted);line-height:1.6;">{{ sub.difficulty or 'Não informado.' }}</p>
+  </div>
+
+  <!-- Status -->
+  <div class="table-card" style="padding:1.25rem;grid-column:1/-1;">
+    <div style="font-family:'Montserrat',sans-serif;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border);">Status do Cadastro</div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <div>
+        <div class="detail-label">Pesquisa</div>
+        {% if sub.survey_done %}<span class="badge badge-green">Concluída</span>
+        {% else %}<span class="badge badge-gray">Pendente</span>{% endif %}
+      </div>
+      <div>
+        <div class="detail-label">ActiveCampaign</div>
+        {% if sub.ac_contact_id %}<span class="badge badge-gold">ID: {{ sub.ac_contact_id }}</span>
+        {% else %}<span class="badge badge-gray">Não sincronizado</span>{% endif %}
+      </div>
+      <div>
+        <div class="detail-label">Cadastrado em</div>
+        <div class="detail-value">{{ sub.created_at.strftime('%d/%m/%Y às %H:%M') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
